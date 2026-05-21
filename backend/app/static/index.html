@@ -101,6 +101,87 @@
             display: none;
         }
         #show-elevation-btn:hover { background: #0e7490; }
+        #saved-routes-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-top: 1px solid #f3f4f6;
+            padding-top: 10px;
+        }
+        #saved-routes-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        #saved-routes-header h4 {
+            margin: 0;
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .icon-btn {
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+        }
+        .icon-btn:hover { background: #f3f4f6; }
+        #save-route-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #111827;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 600;
+            display: none;
+        }
+        #save-route-btn:hover { background: #0b1220; }
+        #save-route-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+        #saved-routes-list {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        #saved-routes-list.visible { display: flex; }
+        .saved-route-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 6px;
+            align-items: center;
+        }
+        .saved-route-btn {
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+            line-height: 1.2;
+        }
+        .saved-route-btn:hover {
+            border-color: #111827;
+            background: #f9fafb;
+        }
+        .saved-route-empty {
+            font-size: 12px;
+            color: #9ca3af;
+            font-style: italic;
+            display: none;
+        }
+        .saved-route-empty.visible { display: block; }
         #route-choices {
             display: none;
             flex-direction: column;
@@ -126,6 +207,7 @@
             background: #ede9fe;
             font-weight: 500;
         }
+        .route-choice-btn.hidden { display: none; }
         #amenities-panel {
             display: flex;
             gap: 6px;
@@ -222,6 +304,123 @@
             width: 100%;
             height: 100%;
         }
+        /* Auth UI */
+        #auth-button {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 1001;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #7c3aed;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        #auth-button:hover { background: #6d28d9; }
+        #auth-button.logged-in { background: #059669; }
+        #auth-button.logged-in:hover { background: #047857; }
+        #auth-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+        #auth-modal.visible {
+            display: flex;
+        }
+        .auth-modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 32px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .auth-modal-content h2 {
+            margin-bottom: 24px;
+            font-size: 24px;
+            color: #1f2937;
+        }
+        .auth-modal-content .form-group {
+            margin-bottom: 16px;
+        }
+        .auth-modal-content label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #374151;
+            font-weight: 500;
+        }
+        .auth-modal-content input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .auth-modal-content input:focus {
+            border-color: #7c3aed;
+            box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.1);
+        }
+        .auth-modal-content button {
+            width: 100%;
+            padding: 10px 16px;
+            margin-top: 16px;
+            border: none;
+            border-radius: 6px;
+            background: #7c3aed;
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .auth-modal-content button:hover { background: #6d28d9; }
+        .auth-modal-content button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .auth-modal-content .toggle-mode {
+            text-align: center;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+        .auth-modal-content .toggle-mode a {
+            color: #7c3aed;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+        .auth-error {
+            padding: 12px;
+            margin-bottom: 16px;
+            background: #fee2e2;
+            color: #991b1b;
+            border-radius: 6px;
+            font-size: 13px;
+            display: none;
+        }
+        .auth-error.visible {
+            display: block;
+        }
+        .auth-loading {
+            display: none;
+            text-align: center;
+            color: #6b7280;
+            font-size: 13px;
+        }
+        .auth-loading.visible {
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -229,6 +428,28 @@
         <input id="search-input" type="text" placeholder="Search for a location..." />
         <button id="search-btn">Search</button>
         <button id="locate-btn">📍 My Location</button>
+    </div>
+    <button id="auth-button">🔑 Sign In</button>
+    <div id="auth-modal">
+        <div class="auth-modal-content">
+            <h2 id="auth-modal-title">Sign In</h2>
+            <div class="auth-error" id="auth-error"></div>
+            <div class="auth-loading" id="auth-loading">Loading...</div>
+            <form id="auth-form">
+                <div class="form-group">
+                    <label for="auth-email">Email</label>
+                    <input id="auth-email" type="email" required placeholder="your@email.com" />
+                </div>
+                <div class="form-group">
+                    <label for="auth-password">Password</label>
+                    <input id="auth-password" type="password" required placeholder="••••••••" />
+                </div>
+                <button type="submit" id="auth-submit">Sign In</button>
+            </form>
+            <div class="toggle-mode">
+                Don't have an account? <a id="toggle-mode-link">Create one</a>
+            </div>
+        </div>
     </div>
     <div id="route-panel">
         <h3>🏃 Route Planner</h3>
@@ -246,8 +467,8 @@
         <div class="field-group">
             <label for="route-type">Route Type</label>
             <select id="route-type">
-                <option value="out-and-back" selected>Out &amp; Back</option>
-                <option value="loop">Loop</option>
+                <option value="out-and-back" >Out &amp; Back</option>
+                <option value="loop" selected>Loop</option>
             </select>
         </div>
         <div class="field-group">
@@ -261,6 +482,15 @@
         <button id="generate-route-btn">Generate Routes</button>
         <div id="route-choices"></div>
         <button id="show-elevation-btn">⛰️ Show Elevation</button>
+        <button id="save-route-btn">💾 Save Selected Route</button>
+        <div id="saved-routes-panel">
+            <div id="saved-routes-header">
+                <h4>Saved Routes</h4>
+                <button class="icon-btn" id="refresh-saved-routes-btn" title="Refresh saved routes">↻</button>
+            </div>
+            <div id="saved-routes-list"></div>
+            <div class="saved-route-empty" id="saved-routes-empty">Sign in to save routes.</div>
+        </div>
     </div>
     <div id="weather-widget">
         <h4>🌤️ Weather</h4>
@@ -281,6 +511,7 @@
         }).addTo(map);
 
         let marker = null;
+        let lastLocationLabel = null;
 
         async function searchLocation() {
             const query = document.getElementById('search-input').value.trim();
@@ -302,6 +533,7 @@
                 marker = L.marker(latLng).addTo(map)
                     .bindPopup(display_name)
                     .openPopup();
+                lastLocationLabel = display_name;
 
                 // Pre-cache amenities for the search area
                 precacheAmenities(map.getBounds());
@@ -329,6 +561,7 @@
                     marker = L.marker(latLng).addTo(map)
                         .bindPopup('You are here')
                         .openPopup();
+                    lastLocationLabel = 'My Location';
                     // Pre-cache amenities for current location area
                     precacheAmenities(map.getBounds());
                 },
@@ -421,6 +654,81 @@
         let selectedRouteIndex = null;
         let activeRouteCoords = null;
 
+        const pedestrianSafetyConfig = {
+            // Hard rejects
+            disallowedHighways: new Set(['motorway', 'motorway_link', 'trunk', 'trunk_link']),
+            disallowedAccess: new Set(['no', 'private']),
+            // How close (m) we consider a way to be "on the route"
+            overpassAroundMeters: 35,
+            // Max points sampled along route to keep Overpass queries reasonable
+            maxSamplePoints: 30,
+            // Upper bound for Overpass calls per route generation
+            maxRoutesToCheck: 3,
+        };
+
+        function sampleRouteCoordinates(routeCoords, maxPoints) {
+            if (!routeCoords || routeCoords.length === 0) return [];
+            const step = Math.max(1, Math.floor(routeCoords.length / maxPoints));
+            const sampled = [];
+            for (let i = 0; i < routeCoords.length; i += step) {
+                sampled.push(routeCoords[i]);
+                if (sampled.length >= maxPoints) break;
+            }
+            const last = routeCoords[routeCoords.length - 1];
+            if (sampled.length > 0) {
+                const lastSample = sampled[sampled.length - 1];
+                if (lastSample[0] !== last[0] || lastSample[1] !== last[1]) sampled.push(last);
+            }
+            return sampled;
+        }
+
+        async function evaluateRoutePedestrianSafety(route) {
+            const reasons = new Set();
+            const routeCoords = route?.geometry?.coordinates;
+            if (!routeCoords || routeCoords.length < 2) {
+                return { ok: false, reasons: ['Route geometry missing'] };
+            }
+
+            const sampled = sampleRouteCoordinates(routeCoords, pedestrianSafetyConfig.maxSamplePoints);
+            const around = pedestrianSafetyConfig.overpassAroundMeters;
+
+            // Query ways near sampled points and check their tags for hard-disallowed classes.
+            // Note: This is a heuristic; OSM tagging completeness varies by area.
+            const aroundClauses = sampled
+                .map(c => `way(around:${around},${c[1]},${c[0]})[highway];`)
+                .join('\n');
+
+            const overpassQuery = `[out:json][timeout:10];(\n${aroundClauses}\n);out tags;`;
+
+            let data;
+            try {
+                const res = await fetch('https://overpass-api.de/api/interpreter', {
+                    method: 'POST',
+                    body: 'data=' + encodeURIComponent(overpassQuery),
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                });
+                data = await res.json();
+            } catch (e) {
+                // If Overpass is unavailable, don't block route generation entirely.
+                return { ok: true, reasons: [] };
+            }
+
+            const elements = Array.isArray(data?.elements) ? data.elements : [];
+            for (const el of elements) {
+                const tags = el?.tags || {};
+                const highway = tags.highway;
+                if (highway && pedestrianSafetyConfig.disallowedHighways.has(highway)) {
+                    reasons.add(`Avoids ${highway.replace('_', ' ')}`);
+                }
+                const foot = (tags.foot || '').toLowerCase();
+                const access = (tags.access || '').toLowerCase();
+                if (foot && pedestrianSafetyConfig.disallowedAccess.has(foot)) reasons.add('Foot access restricted');
+                if (access && pedestrianSafetyConfig.disallowedAccess.has(access)) reasons.add('Access restricted');
+            }
+
+            return { ok: reasons.size === 0, reasons: Array.from(reasons) };
+        }
+
         async function generateRoute() {
             const distance = parseFloat(document.getElementById('route-distance').value);
             const unit = document.getElementById('route-unit').value;
@@ -467,9 +775,36 @@
                     throw new Error('Could not generate any routes for this area');
                 }
 
-                generatedRoutes = routes;
-                showRouteChoices(routes, unit);
-                selectRoute(0);
+                const routesToCheck = routes.slice(0, pedestrianSafetyConfig.maxRoutesToCheck);
+                const checks = await Promise.all(routesToCheck.map(evaluateRoutePedestrianSafety));
+                const filtered = [];
+                const rejectedReasons = [];
+                for (let i = 0; i < routes.length; i++) {
+                    // If a route wasn't checked (due to cap), keep it.
+                    if (i >= checks.length) {
+                        filtered.push(routes[i]);
+                        continue;
+                    }
+                    const result = checks[i];
+                    if (result.ok) {
+                        filtered.push(routes[i]);
+                    } else {
+                        rejectedReasons.push(result.reasons.join(', ') || 'Not pedestrian-friendly');
+                    }
+                }
+
+                if (filtered.length === 0) {
+                    alert('All generated routes were rejected as not pedestrian-friendly. Showing them anyway.');
+                    generatedRoutes = routes;
+                    showRouteChoices(routes, unit);
+                } else {
+                    if (filtered.length !== routes.length) {
+                        alert(`Filtered out ${routes.length - filtered.length} route(s): ${rejectedReasons.join(' | ')}`);
+                    }
+                    generatedRoutes = filtered;
+                    showRouteChoices(filtered, unit);
+                }
+                deselectRoute();
             } catch (err) {
                 alert('Failed to generate routes: ' + err.message);
             } finally {
@@ -509,8 +844,8 @@
 
             if (routeType === 'out-and-back') {
                 // Place multiple waypoints along the outbound leg
-                // Use ~28% of half-distance as crow-flies to account for road winding
-                const targetOutDist = (distanceKm / 2) * 0.28;
+                // Use ~10% of half-distance as crow-flies to account for road winding
+                const targetOutDist = (distanceKm / 2) * 0.1;
                 const numWaypoints = 4;
                 points.push([lng, lat]);
                 for (let i = 1; i <= numWaypoints; i++) {
@@ -524,8 +859,8 @@
                 }
             } else {
                 // Loop: place waypoints evenly around a circle
-                // Use ~28% of radius to account for road winding adding distance
-                const radius = (distanceKm / (2 * Math.PI)) * 0.28;
+                // Use ~10% of radius to account for road winding adding distance
+                const radius = (distanceKm / (2 * Math.PI)) * 0.1;
                 const numPoints = 12;
                 points.push([lng, lat]);
                 for (let i = 1; i <= numPoints; i++) {
@@ -587,7 +922,13 @@
                 const btn = document.createElement('button');
                 btn.className = 'route-choice-btn';
                 btn.innerHTML = `<span style="color:${colors[i]}">●</span> Route ${i + 1}: ${displayDist}`;
-                btn.addEventListener('click', () => selectRoute(i));
+                btn.addEventListener('click', () => {
+                    if (selectedRouteIndex === i) {
+                        deselectRoute();
+                        return;
+                    }
+                    selectRoute(i);
+                });
                 container.appendChild(btn);
 
                 // Draw all routes on map (visible but lighter)
@@ -602,6 +943,42 @@
             map.fitBounds(allBounds, { padding: [50, 50] });
         }
 
+        function deselectRoute() {
+            selectedRouteIndex = null;
+            activeRouteCoords = null;
+
+            // Reset button styles/visibility
+            const buttons = document.querySelectorAll('.route-choice-btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('selected');
+                btn.classList.remove('hidden');
+            });
+
+            // Reset route layer styles
+            routeLayers.forEach(layer => {
+                layer.setStyle({ weight: 4, opacity: 0.5 });
+            });
+
+            // Clear route-specific overlays
+            markerLayers.forEach(l => map.removeLayer(l));
+            markerLayers = [];
+            waypointMarkers.forEach(l => map.removeLayer(l));
+            waypointMarkers = [];
+            Object.keys(amenityLayers).forEach(type => clearAmenities(type));
+
+            // Hide elevation UI
+            document.getElementById('show-elevation-btn').style.display = 'none';
+            hideElevation();
+
+            // Fit map back to all routes
+            if (routeLayers.length > 0) {
+                const allBounds = L.featureGroup(routeLayers).getBounds();
+                map.fitBounds(allBounds, { padding: [50, 50] });
+            }
+
+            updateSavedRoutesUIState();
+        }
+
         function selectRoute(index) {
             selectedRouteIndex = index;
             const colors = ['#7c3aed', '#2563eb', '#dc2626'];
@@ -610,13 +987,14 @@
             const buttons = document.querySelectorAll('.route-choice-btn');
             buttons.forEach((btn, i) => {
                 btn.classList.toggle('selected', i === index);
+                btn.classList.toggle('hidden', i !== index);
             });
 
             // Update layer styles (highlight selected, dim others)
             routeLayers.forEach((layer, i) => {
                 layer.setStyle({
                     weight: i === index ? 5 : 4,
-                    opacity: i === index ? 0.9 : 0.5
+                    opacity: i === index ? 0.9 : 0
                 });
                 if (i === index) layer.bringToFront();
             });
@@ -624,6 +1002,9 @@
             // Clear old markers
             markerLayers.forEach(l => map.removeLayer(l));
             markerLayers = [];
+            waypointMarkers.forEach(l => map.removeLayer(l));
+            waypointMarkers = [];
+            Object.keys(amenityLayers).forEach(type => clearAmenities(type));
 
             // Add distance markers for selected route
             const route = generatedRoutes[index];
@@ -642,6 +1023,8 @@
 
             // Hide elevation if showing a different route
             hideElevation();
+
+            updateSavedRoutesUIState();
         }
 
         function addDistanceMarkers(route, unit, color) {
@@ -1115,6 +1498,299 @@
             ctx.textAlign = 'right';
             ctx.fillText(`↑ ${Math.round(gain)}m  ↓ ${Math.round(loss)}m`, w - padding.right, 16);
         }
+
+        // ============ SAVED ROUTES ============
+        function getAuthToken() {
+            return localStorage.getItem('auth_token');
+        }
+
+        function isLoggedIn() {
+            return Boolean(getAuthToken() && localStorage.getItem('user_email'));
+        }
+
+        async function authFetch(url, options = {}) {
+            const token = getAuthToken();
+            const headers = Object.assign({}, options.headers || {});
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+            return fetch(url, Object.assign({}, options, { headers }));
+        }
+
+        function getDefaultSavedRouteTitle() {
+            const unit = document.getElementById('route-unit').value;
+            const distance = parseFloat(document.getElementById('route-distance').value);
+            const routeType = document.getElementById('route-type').value;
+            const routeTypeLabel = routeType === 'out-and-back' ? 'Out & Back' : 'Loop';
+            const label = lastLocationLabel || `${map.getCenter().lat.toFixed(3)}, ${map.getCenter().lng.toFixed(3)}`;
+            const distLabel = unit === 'miles' ? `${distance} mi` : `${distance} km`;
+            const dateLabel = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+            return `${routeTypeLabel} ${distLabel} - ${label} - ${dateLabel}`;
+        }
+
+        function updateSavedRoutesUIState() {
+            const saveBtn = document.getElementById('save-route-btn');
+            const emptyEl = document.getElementById('saved-routes-empty');
+            const listEl = document.getElementById('saved-routes-list');
+
+            const canSave = isLoggedIn() && selectedRouteIndex !== null;
+            saveBtn.style.display = canSave ? 'block' : 'none';
+
+            if (!isLoggedIn()) {
+                emptyEl.textContent = 'Sign in to save routes.';
+                emptyEl.classList.add('visible');
+                listEl.classList.remove('visible');
+                listEl.innerHTML = '';
+            }
+        }
+
+        async function refreshSavedRoutes() {
+            const emptyEl = document.getElementById('saved-routes-empty');
+            const listEl = document.getElementById('saved-routes-list');
+
+            if (!isLoggedIn()) {
+                updateSavedRoutesUIState();
+                return;
+            }
+
+            emptyEl.classList.remove('visible');
+            listEl.classList.add('visible');
+            listEl.innerHTML = '';
+
+            let routes;
+            try {
+                const res = await authFetch('/api/saved-routes');
+                if (!res.ok) {
+                    if (res.status === 401) {
+                        localStorage.removeItem('auth_token');
+                        localStorage.removeItem('user_email');
+                        updateAuthUI();
+                        return;
+                    }
+                    throw new Error('Failed to load saved routes');
+                }
+                routes = await res.json();
+            } catch (e) {
+                emptyEl.textContent = 'Saved routes unavailable.';
+                emptyEl.classList.add('visible');
+                listEl.classList.remove('visible');
+                return;
+            }
+
+            if (!Array.isArray(routes) || routes.length === 0) {
+                emptyEl.textContent = 'No saved routes yet.';
+                emptyEl.classList.add('visible');
+                listEl.classList.remove('visible');
+                return;
+            }
+
+            for (const r of routes) {
+                const row = document.createElement('div');
+                row.className = 'saved-route-row';
+
+                const btn = document.createElement('button');
+                btn.className = 'saved-route-btn';
+                btn.textContent = r.name;
+                btn.title = 'Load saved route';
+                btn.addEventListener('click', () => loadSavedRoute(r));
+
+                const del = document.createElement('button');
+                del.className = 'icon-btn';
+                del.title = 'Delete saved route';
+                del.textContent = '🗑️';
+                del.addEventListener('click', async (ev) => {
+                    ev.stopPropagation();
+                    await deleteSavedRoute(r.id);
+                });
+
+                row.appendChild(btn);
+                row.appendChild(del);
+                listEl.appendChild(row);
+            }
+        }
+
+        async function deleteSavedRoute(routeId) {
+            const res = await authFetch(`/api/saved-routes/${routeId}`, { method: 'DELETE' });
+            if (!res.ok && res.status !== 204) {
+                alert('Failed to delete saved route');
+                return;
+            }
+            await refreshSavedRoutes();
+        }
+
+        async function saveSelectedRoute() {
+            if (!isLoggedIn()) {
+                alert('Please sign in first');
+                return;
+            }
+            if (selectedRouteIndex === null) {
+                alert('Select a route to save');
+                return;
+            }
+            const route = generatedRoutes[selectedRouteIndex];
+            const unit = document.getElementById('route-unit').value;
+            const distance = parseFloat(document.getElementById('route-distance').value);
+            const distanceKm = unit === 'miles' ? distance * 1.60934 : distance;
+            const routeType = document.getElementById('route-type').value;
+
+            const title = prompt('Saved route title:', getDefaultSavedRouteTitle());
+            if (!title) return;
+
+            const saveBtn = document.getElementById('save-route-btn');
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+            try {
+                const res = await authFetch('/api/saved-routes', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: title,
+                        route_data: route,
+                        distance_km: distanceKm,
+                        route_type: routeType,
+                    }),
+                });
+                if (!res.ok) {
+                    const data = await res.json().catch(() => ({}));
+                    throw new Error(data.detail || 'Failed to save route');
+                }
+                await refreshSavedRoutes();
+            } catch (e) {
+                alert(e.message);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Save Selected Route';
+                updateSavedRoutesUIState();
+            }
+        }
+
+        function loadSavedRoute(savedRoute) {
+            // Treat saved route like a single generated option
+            routeLayers.forEach(l => map.removeLayer(l));
+            markerLayers.forEach(l => map.removeLayer(l));
+            waypointMarkers.forEach(l => map.removeLayer(l));
+            routeLayers = [];
+            markerLayers = [];
+            waypointMarkers = [];
+
+            generatedRoutes = [savedRoute.route_data];
+            showRouteChoices(generatedRoutes, document.getElementById('route-unit').value);
+            selectRoute(0);
+        }
+
+        document.getElementById('save-route-btn').addEventListener('click', saveSelectedRoute);
+        document.getElementById('refresh-saved-routes-btn').addEventListener('click', refreshSavedRoutes);
+
+        // ============ AUTHENTICATION ============
+        let authMode = 'login'; // 'login' or 'register'
+        const authToken = localStorage.getItem('auth_token');
+        const userEmail = localStorage.getItem('user_email');
+
+        // Update auth button state on page load
+        function updateAuthUI() {
+            const token = localStorage.getItem('auth_token');
+            const email = localStorage.getItem('user_email');
+            const btn = document.getElementById('auth-button');
+
+            if (token && email) {
+                btn.classList.add('logged-in');
+                btn.textContent = `✓ ${email}`;
+            } else {
+                btn.classList.remove('logged-in');
+                btn.textContent = '🔑 Sign In';
+            }
+
+            updateSavedRoutesUIState();
+        }
+
+        // Auth button click
+        document.getElementById('auth-button').addEventListener('click', () => {
+            const token = localStorage.getItem('auth_token');
+            if (token) {
+                // Logout
+                localStorage.removeItem('auth_token');
+                localStorage.removeItem('user_email');
+                updateAuthUI();
+                refreshSavedRoutes();
+            } else {
+                // Open login modal
+                document.getElementById('auth-modal').classList.add('visible');
+            }
+        });
+
+        // Toggle between login and register
+        document.getElementById('toggle-mode-link').addEventListener('click', () => {
+            authMode = authMode === 'login' ? 'register' : 'login';
+            const title = document.getElementById('auth-modal-title');
+            const btn = document.getElementById('auth-submit');
+            const toggleText = document.querySelector('.toggle-mode');
+
+            if (authMode === 'register') {
+                title.textContent = 'Create Account';
+                btn.textContent = 'Create Account';
+                toggleText.innerHTML = 'Already have an account? <a id="toggle-mode-link">Sign in</a>';
+            } else {
+                title.textContent = 'Sign In';
+                btn.textContent = 'Sign In';
+                toggleText.innerHTML = "Don't have an account? <a id=\"toggle-mode-link\">Create one</a>";
+            }
+            document.getElementById('toggle-mode-link').addEventListener('click', arguments.callee);
+        });
+
+        // Close modal on overlay click
+        document.getElementById('auth-modal').addEventListener('click', (e) => {
+            if (e.target === document.getElementById('auth-modal')) {
+                document.getElementById('auth-modal').classList.remove('visible');
+            }
+        });
+
+        // Auth form submit
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
+            const errorEl = document.getElementById('auth-error');
+            const loadingEl = document.getElementById('auth-loading');
+            const submitBtn = document.getElementById('auth-submit');
+
+            errorEl.classList.remove('visible');
+            loadingEl.classList.add('visible');
+            submitBtn.disabled = true;
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                if (!res.ok) {
+                    const data = await res.json();
+                    throw new Error(data.detail || 'Authentication failed');
+                }
+
+                const data = await res.json();
+                localStorage.setItem('auth_token', data.access_token);
+                localStorage.setItem('user_email', data.user.email);
+
+                // Close modal and update UI
+                document.getElementById('auth-modal').classList.remove('visible');
+                document.getElementById('auth-form').reset();
+                authMode = 'login';
+                updateAuthUI();
+                refreshSavedRoutes();
+            } catch (err) {
+                errorEl.textContent = err.message;
+                errorEl.classList.add('visible');
+            } finally {
+                loadingEl.classList.remove('visible');
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Initialize auth UI
+        updateAuthUI();
+        refreshSavedRoutes();
     </script>
 </body>
 </html>

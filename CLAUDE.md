@@ -45,10 +45,11 @@ A running route planner that lets users search for a location on an OpenStreetMa
 
 Current stack:
 
-- **Backend**: Python / FastAPI serving static frontend and API
+- **Backend**: Python / FastAPI serving static frontend and API (runs in Docker container)
 - **Frontend**: Vanilla HTML/JS with Leaflet (OpenStreetMap), OSRM routing, Open-Elevation API
+- **Database**: SQLite (local), abstracted for future multi-DB support
 - **Testing**: Playwright (browser-based e2e, regression + functional)
-- **Local orchestration**: Docker / Docker Compose with hot reload
+- **Deployment**: Generic Docker / Docker Compose containers (cloud-agnostic)
 
 Core features:
 
@@ -57,6 +58,8 @@ Core features:
 - Route generation (out-and-back or loop) at a target distance (km or miles)
 - Route snapped to real paths via OSRM
 - Elevation profile graph with gain/loss summary
+- Optional user authentication (JWT + password-based login)
+- Pre-cached amenity search (toilets, shops, water)
 
 
 ## Non-Negotiable Project Rules
