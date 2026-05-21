@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Running Planner</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        #search-container {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 8px;
+        }
+        #search-input {
+            width: 320px;
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            outline: none;
+        }
+        #search-btn, #locate-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #2563eb;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+        #search-btn:hover, #locate-btn:hover { background: #1d4ed8; }
+        #locate-btn { background: #16a34a; }
+        #locate-btn:hover { background: #15803d; }
+        #route-panel {
+            position: absolute;
+            top: 70px;
+            right: 16px;
+            z-index: 1000;
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            width: 240px;
+        }
+        #route-panel h3 {
+            margin: 0;
+            font-size: 14px;
+            color: #1f2937;
+        }
+        #route-panel label {
+            font-size: 12px;
+            color: #6b7280;
+            font-weight: 500;
+        }
+        #route-panel input, #route-panel select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        #route-panel input:focus, #route-panel select:focus {
+            border-color: #2563eb;
+        }
+        #generate-route-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #7c3aed;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        #generate-route-btn:hover { background: #6d28d9; }
+        #generate-route-btn:disabled {
+            background: #a5b4fc;
+            cursor: not-allowed;
+        }
+        #show-elevation-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            background: #0891b2;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            font-weight: 500;
+            display: none;
+        }
+        #show-elevation-btn:hover { background: #0e7490; }
+        #route-choices {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #route-choices.visible { display: flex; }
+        .route-choice-btn {
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: white;
+            font-size: 13px;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.15s;
+        }
+        .route-choice-btn:hover {
+            border-color: #7c3aed;
+            background: #f5f3ff;
+        }
+        .route-choice-btn.selected {
+            border-color: #7c3aed;
+            background: #ede9fe;
+            font-weight: 500;
+        }
+        #amenities-panel {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .amenity-toggle {
+            padding: 6px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 16px;
+            background: white;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .amenity-toggle:hover { background: #f3f4f6; }
+        .amenity-toggle.active {
+            background: #dcfce7;
+            border-color: #16a34a;
+            color: #15803d;
+        }
+        .waypoint-marker {
+            width: 14px;
+            height: 14px;
+            background: white;
+            border: 3px solid #7c3aed;
+            border-radius: 50%;
+            cursor: grab;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        }
+        .waypoint-marker:active { cursor: grabbing; }
+        .field-group { display: flex; flex-direction: column; gap: 4px; }
+        #weather-widget {
+            position: absolute;
+            top: 16px;
+            left: 56px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 12px;
+            padding: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+            width: 220px;
+            max-height: 420px;
+            overflow-y: auto;
+            font-size: 12px;
+            color: #1f2937;
+        }
+        #weather-widget h4 {
+            margin: 0 0 8px 0;
+            font-size: 13px;
+            color: #1f2937;
+        }
+        #weather-widget .weather-section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            margin: 8px 0 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        #weather-widget .weather-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 3px 0;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        #weather-widget .weather-row:last-child { border-bottom: none; }
+        #weather-widget .weather-time { color: #6b7280; font-size: 11px; }
+        #weather-widget .weather-temp { font-weight: 600; }
+        #weather-widget .weather-icon { font-size: 14px; }
+        #weather-widget .weather-loading { color: #9ca3af; font-style: italic; }
+        #map { width: 100vw; height: calc(100vh - var(--elevation-height, 0px)); transition: height 0.3s; }
+        #elevation-panel {
+            position: relative;
+            width: 100%;
+            height: 0;
+            background: white;
+            border-top: 1px solid #e5e7eb;
+            overflow: hidden;
+            transition: height 0.3s;
+        }
+        #elevation-panel.visible {
+            height: 180px;
+        }
+        #elevation-panel h4 {
+            position: absolute;
+            top: 8px;
+            left: 16px;
+            margin: 0;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        #elevation-canvas {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div id="search-container">
+        <input id="search-input" type="text" placeholder="Search for a location..." />
+        <button id="search-btn">Search</button>
+        <button id="locate-btn">📍 My Location</button>
+    </div>
+    <div id="route-panel">
+        <h3>🏃 Route Planner</h3>
+        <div class="field-group">
+            <label for="route-distance">Distance</label>
+            <input id="route-distance" type="number" min="0.5" step="0.5" value="5" />
+        </div>
+        <div class="field-group">
+            <label for="route-unit">Unit</label>
+            <select id="route-unit">
+                <option value="km" selected>Kilometres</option>
+                <option value="miles">Miles</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label for="route-type">Route Type</label>
+            <select id="route-type">
+                <option value="out-and-back" selected>Out &amp; Back</option>
+                <option value="loop">Loop</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label>Show on route</label>
+            <div id="amenities-panel">
+                <button class="amenity-toggle" data-amenity="toilets">🚽 Toilets</button>
+                <button class="amenity-toggle" data-amenity="supermarkets">🛒 Shops</button>
+                <button class="amenity-toggle" data-amenity="water">🚰 Water</button>
+            </div>
+        </div>
+        <button id="generate-route-btn">Generate Routes</button>
+        <div id="route-choices"></div>
+        <button id="show-elevation-btn">⛰️ Show Elevation</button>
+    </div>
+    <div id="weather-widget">
+        <h4>🌤️ Weather</h4>
+        <div id="weather-content"><span class="weather-loading">Loading weather...</span></div>
+    </div>
+    <div id="map"></div>
+    <div id="elevation-panel">
+        <h4>⛰️ Elevation Profile</h4>
+        <canvas id="elevation-canvas"></canvas>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map').setView([51.505, -0.09], 13);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        let marker = null;
+
+        async function searchLocation() {
+            const query = document.getElementById('search-input').value.trim();
+            if (!query) return;
+
+            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+            const res = await fetch(url, {
+                headers: { 'User-Agent': 'SportsIntelPlatform/1.0' }
+            });
+            const results = await res.json();
+
+            if (results.length > 0) {
+                const { lat, lon, display_name } = results[0];
+                const latLng = [parseFloat(lat), parseFloat(lon)];
+
+                map.setView(latLng, 14);
+
+                if (marker) map.removeLayer(marker);
+                marker = L.marker(latLng).addTo(map)
+                    .bindPopup(display_name)
+                    .openPopup();
+
+                // Pre-cache amenities for the search area
+                precacheAmenities(map.getBounds());
+            } else {
+                alert('Location not found');
+            }
+        }
+
+        document.getElementById('search-btn').addEventListener('click', searchLocation);
+        document.getElementById('search-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') searchLocation();
+        });
+
+        function locateMe() {
+            if (!navigator.geolocation) {
+                alert('Geolocation is not supported by your browser');
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const { latitude, longitude } = position.coords;
+                    const latLng = [latitude, longitude];
+                    map.setView(latLng, 15);
+                    if (marker) map.removeLayer(marker);
+                    marker = L.marker(latLng).addTo(map)
+                        .bindPopup('You are here')
+                        .openPopup();
+                    // Pre-cache amenities for current location area
+                    precacheAmenities(map.getBounds());
+                },
+                (error) => {
+                    alert('Unable to retrieve your location: ' + error.message);
+                }
+            );
+        }
+
+        document.getElementById('locate-btn').addEventListener('click', locateMe);
+
+        // Weather widget
+        const weatherCodes = {
+            0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️',
+            45: '🌫️', 48: '🌫️',
+            51: '🌦️', 53: '🌦️', 55: '🌦️',
+            61: '🌧️', 63: '🌧️', 65: '🌧️',
+            71: '🌨️', 73: '🌨️', 75: '🌨️',
+            77: '🌨️', 80: '🌧️', 81: '🌧️', 82: '🌧️',
+            85: '🌨️', 86: '🌨️',
+            95: '⛈️', 96: '⛈️', 99: '⛈️'
+        };
+
+        let weatherDebounce = null;
+        async function fetchWeather(lat, lon) {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=5`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Weather fetch failed');
+                const data = await res.json();
+                renderWeather(data);
+            } catch (e) {
+                document.getElementById('weather-content').innerHTML = '<span class="weather-loading">Weather unavailable</span>';
+            }
+        }
+
+        function renderWeather(data) {
+            const now = new Date();
+            const hourly = data.hourly;
+            const daily = data.daily;
+
+            // Find current hour index
+            let startIdx = 0;
+            for (let i = 0; i < hourly.time.length; i++) {
+                if (new Date(hourly.time[i]) >= now) { startIdx = i; break; }
+            }
+
+            let html = '<div class="weather-section-title">Next 12 Hours</div>';
+            for (let i = startIdx; i < startIdx + 12 && i < hourly.time.length; i++) {
+                const t = new Date(hourly.time[i]);
+                const hour = t.getHours().toString().padStart(2, '0') + ':00';
+                const icon = weatherCodes[hourly.weather_code[i]] || '🌡️';
+                const temp = Math.round(hourly.temperature_2m[i]);
+                html += `<div class="weather-row"><span class="weather-time">${hour}</span><span class="weather-icon">${icon}</span><span class="weather-temp">${temp}°C</span></div>`;
+            }
+
+            html += '<div class="weather-section-title">5-Day Forecast</div>';
+            for (let i = 0; i < daily.time.length; i++) {
+                const d = new Date(daily.time[i]);
+                const day = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+                const icon = weatherCodes[daily.weather_code[i]] || '🌡️';
+                const hi = Math.round(daily.temperature_2m_max[i]);
+                const lo = Math.round(daily.temperature_2m_min[i]);
+                html += `<div class="weather-row"><span class="weather-time">${day}</span><span class="weather-icon">${icon}</span><span class="weather-temp">${hi}° / ${lo}°</span></div>`;
+            }
+
+            document.getElementById('weather-content').innerHTML = html;
+        }
+
+        // Fetch weather on map move (debounced)
+        function onMapMoveWeather() {
+            clearTimeout(weatherDebounce);
+            weatherDebounce = setTimeout(() => {
+                const center = map.getCenter();
+                fetchWeather(center.lat.toFixed(4), center.lng.toFixed(4));
+            }, 1000);
+        }
+        map.on('moveend', onMapMoveWeather);
+
+        // Initial weather fetch
+        (() => {
+            const center = map.getCenter();
+            fetchWeather(center.lat.toFixed(4), center.lng.toFixed(4));
+        })();
+
+        let routeLayers = [];
+        let markerLayers = [];
+        let waypointMarkers = [];
+        let generatedRoutes = [];
+        let selectedRouteIndex = null;
+        let activeRouteCoords = null;
+
+        async function generateRoute() {
+            const distance = parseFloat(document.getElementById('route-distance').value);
+            const unit = document.getElementById('route-unit').value;
+            const routeType = document.getElementById('route-type').value;
+
+            if (!distance || distance <= 0) {
+                alert('Please enter a valid distance');
+                return;
+            }
+
+            const center = map.getCenter();
+            const distanceKm = unit === 'miles' ? distance * 1.60934 : distance;
+
+            const btn = document.getElementById('generate-route-btn');
+            btn.disabled = true;
+            btn.textContent = 'Generating...';
+
+            // Clear previous routes
+            routeLayers.forEach(l => map.removeLayer(l));
+            markerLayers.forEach(l => map.removeLayer(l));
+            waypointMarkers.forEach(l => map.removeLayer(l));
+            routeLayers = [];
+            markerLayers = [];
+            waypointMarkers = [];
+            generatedRoutes = [];
+            selectedRouteIndex = null;
+            activeRouteCoords = null;
+            document.getElementById('show-elevation-btn').style.display = 'none';
+            hideElevation();
+
+            try {
+                // Generate 3 route options with different bearings
+                const bearings = generateBearings(3);
+                const routePromises = bearings.map(bearing =>
+                    fetchRouteForBearing(center, distanceKm, routeType, bearing)
+                );
+
+                const results = await Promise.allSettled(routePromises);
+                const routes = results
+                    .filter(r => r.status === 'fulfilled')
+                    .map(r => r.value);
+
+                if (routes.length === 0) {
+                    throw new Error('Could not generate any routes for this area');
+                }
+
+                generatedRoutes = routes;
+                showRouteChoices(routes, unit);
+                selectRoute(0);
+            } catch (err) {
+                alert('Failed to generate routes: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate Routes';
+            }
+        }
+
+        function generateBearings(count) {
+            const base = Math.random() * 360;
+            const bearings = [];
+            for (let i = 0; i < count; i++) {
+                bearings.push((base + (360 / count) * i) % 360);
+            }
+            return bearings;
+        }
+
+        async function fetchRouteForBearing(center, distanceKm, routeType, bearing) {
+            const points = generateRoutePoints(center, distanceKm, routeType, bearing);
+            const coords = points.map(p => p[0] + ',' + p[1]).join(';');
+            const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
+
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.code !== 'Ok' || !data.routes.length) {
+                throw new Error('No route found');
+            }
+
+            return data.routes[0];
+        }
+
+        function generateRoutePoints(center, distanceKm, routeType, bearing) {
+            const points = [];
+            const lat = center.lat;
+            const lng = center.lng;
+
+            if (routeType === 'out-and-back') {
+                // Place multiple waypoints along the outbound leg
+                // Use ~28% of half-distance as crow-flies to account for road winding
+                const targetOutDist = (distanceKm / 2) * 0.28;
+                const numWaypoints = 4;
+                points.push([lng, lat]);
+                for (let i = 1; i <= numWaypoints; i++) {
+                    const dist = (targetOutDist / numWaypoints) * i;
+                    // Add slight lateral offset to middle waypoints for variety
+                    const lateralOffset = (i > 0 && i < numWaypoints)
+                        ? (Math.random() - 0.5) * 15
+                        : 0;
+                    const pt = destinationPoint(lat, lng, dist, bearing + lateralOffset);
+                    points.push([pt.lng, pt.lat]);
+                }
+            } else {
+                // Loop: place waypoints evenly around a circle
+                // Use ~28% of radius to account for road winding adding distance
+                const radius = (distanceKm / (2 * Math.PI)) * 0.28;
+                const numPoints = 12;
+                points.push([lng, lat]);
+                for (let i = 1; i <= numPoints; i++) {
+                    const angle = bearing + (360 / numPoints) * i;
+                    const pt = destinationPoint(lat, lng, radius, angle);
+                    points.push([pt.lng, pt.lat]);
+                }
+                points.push([lng, lat]);
+            }
+            return points;
+        }
+
+        function destinationPoint(lat, lng, distKm, bearing) {
+            const R = 6371;
+            const d = distKm / R;
+            const brng = (bearing * Math.PI) / 180;
+            const lat1 = (lat * Math.PI) / 180;
+            const lng1 = (lng * Math.PI) / 180;
+
+            const lat2 = Math.asin(
+                Math.sin(lat1) * Math.cos(d) +
+                Math.cos(lat1) * Math.sin(d) * Math.cos(brng)
+            );
+            const lng2 = lng1 + Math.atan2(
+                Math.sin(brng) * Math.sin(d) * Math.cos(lat1),
+                Math.cos(d) - Math.sin(lat1) * Math.sin(lat2)
+            );
+            return { lat: (lat2 * 180) / Math.PI, lng: (lng2 * 180) / Math.PI };
+        }
+
+        async function drawRoute(waypoints) {
+            // Use OSRM for route snapping to roads/paths
+            const coords = waypoints.map(p => p[0] + ',' + p[1]).join(';');
+            const profile = 'foot';
+            const url = `https://router.project-osrm.org/route/v1/${profile}/${coords}?overview=full&geometries=geojson`;
+
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.code !== 'Ok' || !data.routes.length) {
+                throw new Error('Could not find a route for this area');
+            }
+
+            return data.routes[0];
+        }
+
+        function showRouteChoices(routes, unit) {
+            const container = document.getElementById('route-choices');
+            container.innerHTML = '';
+            container.classList.add('visible');
+
+            const colors = ['#7c3aed', '#2563eb', '#dc2626'];
+
+            routes.forEach((route, i) => {
+                const distKm = route.distance / 1000;
+                const displayDist = unit === 'miles'
+                    ? (distKm / 1.60934).toFixed(2) + ' mi'
+                    : distKm.toFixed(2) + ' km';
+                const btn = document.createElement('button');
+                btn.className = 'route-choice-btn';
+                btn.innerHTML = `<span style="color:${colors[i]}">●</span> Route ${i + 1}: ${displayDist}`;
+                btn.addEventListener('click', () => selectRoute(i));
+                container.appendChild(btn);
+
+                // Draw all routes on map (visible but lighter)
+                const layer = L.geoJSON(route.geometry, {
+                    style: { color: colors[i], weight: 4, opacity: 0.5 }
+                }).addTo(map);
+                routeLayers.push(layer);
+            });
+
+            // Fit map to all routes
+            const allBounds = L.featureGroup(routeLayers).getBounds();
+            map.fitBounds(allBounds, { padding: [50, 50] });
+        }
+
+        function selectRoute(index) {
+            selectedRouteIndex = index;
+            const colors = ['#7c3aed', '#2563eb', '#dc2626'];
+
+            // Update button styles
+            const buttons = document.querySelectorAll('.route-choice-btn');
+            buttons.forEach((btn, i) => {
+                btn.classList.toggle('selected', i === index);
+            });
+
+            // Update layer styles (highlight selected, dim others)
+            routeLayers.forEach((layer, i) => {
+                layer.setStyle({
+                    weight: i === index ? 5 : 4,
+                    opacity: i === index ? 0.9 : 0.5
+                });
+                if (i === index) layer.bringToFront();
+            });
+
+            // Clear old markers
+            markerLayers.forEach(l => map.removeLayer(l));
+            markerLayers = [];
+
+            // Add distance markers for selected route
+            const route = generatedRoutes[index];
+            const unit = document.getElementById('route-unit').value;
+            addDistanceMarkers(route, unit, colors[index]);
+
+            // Show elevation button
+            document.getElementById('show-elevation-btn').style.display = 'block';
+
+            // Store active route coords and add draggable waypoints
+            activeRouteCoords = route.geometry.coordinates;
+            addDraggableWaypoints(route);
+
+            // Refresh amenities for new route
+            refreshAmenities();
+
+            // Hide elevation if showing a different route
+            hideElevation();
+        }
+
+        function addDistanceMarkers(route, unit, color) {
+            const coords = route.geometry.coordinates;
+            const totalDistM = route.distance;
+            const totalDistDisplay = unit === 'miles'
+                ? totalDistM / 1609.34
+                : totalDistM / 1000;
+
+            // Choose sensible marker interval
+            let interval;
+            if (totalDistDisplay <= 2) interval = 0.5;
+            else if (totalDistDisplay <= 5) interval = 1;
+            else if (totalDistDisplay <= 15) interval = 2;
+            else if (totalDistDisplay <= 30) interval = 5;
+            else interval = 10;
+
+            const intervalMetres = unit === 'miles' ? interval * 1609.34 : interval * 1000;
+            const label = unit === 'miles' ? 'mi' : 'km';
+
+            let accumulated = 0;
+            let nextMarker = intervalMetres;
+
+            for (let i = 1; i < coords.length; i++) {
+                const segDist = haversineDistance(
+                    coords[i - 1][1], coords[i - 1][0],
+                    coords[i][1], coords[i][0]
+                );
+                accumulated += segDist;
+
+                if (accumulated >= nextMarker) {
+                    const markerNum = Math.round(nextMarker / intervalMetres) * interval;
+                    const icon = L.divIcon({
+                        className: 'distance-marker',
+                        html: `<div style="
+                            background: ${color};
+                            color: white;
+                            font-size: 11px;
+                            font-weight: 600;
+                            padding: 2px 5px;
+                            border-radius: 10px;
+                            white-space: nowrap;
+                            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+                        ">${markerNum} ${label}</div>`,
+                        iconSize: null,
+                        iconAnchor: [20, 10]
+                    });
+                    const m = L.marker([coords[i][1], coords[i][0]], { icon }).addTo(map);
+                    markerLayers.push(m);
+                    nextMarker += intervalMetres;
+                }
+            }
+        }
+
+        function addDraggableWaypoints(route) {
+            // Remove old waypoint markers
+            waypointMarkers.forEach(m => map.removeLayer(m));
+            waypointMarkers = [];
+
+            const coords = route.geometry.coordinates;
+            // Place draggable waypoints at evenly spaced intervals
+            const numWaypoints = 5;
+            const step = Math.floor(coords.length / (numWaypoints + 1));
+
+            for (let i = 1; i <= numWaypoints; i++) {
+                const idx = step * i;
+                if (idx >= coords.length) break;
+                const [lng, lat] = coords[idx];
+
+                const icon = L.divIcon({
+                    className: 'waypoint-marker',
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+
+                const wpMarker = L.marker([lat, lng], {
+                    icon,
+                    draggable: true,
+                    autoPan: true
+                }).addTo(map);
+
+                wpMarker._wpIndex = i;
+                wpMarker.on('dragend', handleWaypointDrag);
+                waypointMarkers.push(wpMarker);
+            }
+        }
+
+        async function handleWaypointDrag() {
+            // Rebuild waypoints: start -> draggable markers -> end
+            const route = generatedRoutes[selectedRouteIndex];
+            const coords = route.geometry.coordinates;
+            const startCoord = coords[0];
+            const endCoord = coords[coords.length - 1];
+
+            // Collect current waypoint positions
+            const waypoints = [[startCoord[0], startCoord[1]]];
+            waypointMarkers.forEach(m => {
+                const pos = m.getLatLng();
+                waypoints.push([pos.lng, pos.lat]);
+            });
+            waypoints.push([endCoord[0], endCoord[1]]);
+
+            // Re-route through OSRM
+            const coordStr = waypoints.map(p => p[0] + ',' + p[1]).join(';');
+            const url = `https://router.project-osrm.org/route/v1/foot/${coordStr}?overview=full&geometries=geojson`;
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.code !== 'Ok' || !data.routes.length) return;
+
+                const newRoute = data.routes[0];
+                generatedRoutes[selectedRouteIndex] = newRoute;
+
+                // Update the displayed route layer
+                const colors = ['#7c3aed', '#2563eb', '#dc2626'];
+                const color = colors[selectedRouteIndex];
+                map.removeLayer(routeLayers[selectedRouteIndex]);
+                routeLayers[selectedRouteIndex] = L.geoJSON(newRoute.geometry, {
+                    style: { color, weight: 5, opacity: 0.9 }
+                }).addTo(map);
+
+                // Update distance markers
+                markerLayers.forEach(l => map.removeLayer(l));
+                markerLayers = [];
+                const unit = document.getElementById('route-unit').value;
+                addDistanceMarkers(newRoute, unit, color);
+
+                // Update the route choice button text
+                const distKm = newRoute.distance / 1000;
+                const displayDist = unit === 'miles'
+                    ? (distKm / 1.60934).toFixed(2) + ' mi'
+                    : distKm.toFixed(2) + ' km';
+                const btn = document.querySelectorAll('.route-choice-btn')[selectedRouteIndex];
+                if (btn) {
+                    btn.innerHTML = `<span style="color:${color}">●</span> Route ${selectedRouteIndex + 1}: ${displayDist}`;
+                }
+
+                // Update active coords and refresh amenities
+                activeRouteCoords = newRoute.geometry.coordinates;
+                refreshAmenities();
+            } catch (e) {
+                console.warn('Route update failed:', e);
+            }
+        }
+
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        async function showElevation() {
+            if (selectedRouteIndex === null) return;
+            const route = generatedRoutes[selectedRouteIndex];
+            const btn = document.getElementById('show-elevation-btn');
+            btn.textContent = 'Loading elevation...';
+            try {
+                const elevations = await fetchElevation(route.geometry.coordinates);
+                drawElevationChart(elevations);
+            } catch (e) {
+                console.warn('Elevation data unavailable:', e);
+                alert('Could not load elevation data');
+            } finally {
+                btn.textContent = '⛰️ Show Elevation';
+            }
+        }
+
+        function hideElevation() {
+            const panel = document.getElementById('elevation-panel');
+            panel.classList.remove('visible');
+            document.documentElement.style.setProperty('--elevation-height', '0px');
+            map.invalidateSize();
+        }
+
+        document.getElementById('generate-route-btn').addEventListener('click', generateRoute);
+        document.getElementById('show-elevation-btn').addEventListener('click', showElevation);
+
+        // Amenities
+        let amenityLayers = { toilets: [], supermarkets: [], water: [] };
+        let amenityActive = { toilets: false, supermarkets: false, water: false };
+        // Pre-cache: stores raw Overpass elements keyed by type
+        let amenityCache = { toilets: [], supermarkets: [], water: [] };
+        let amenityCacheBounds = null; // L.LatLngBounds of the cached area
+
+        const amenityConfig = {
+            toilets: {
+                query: 'node[amenity=toilets]({{bbox}});',
+                icon: '🚽',
+                label: 'Toilet'
+            },
+            supermarkets: {
+                query: 'node[shop=supermarket]({{bbox}});node[shop=convenience]({{bbox}});',
+                icon: '🛒',
+                label: 'Shop'
+            },
+            water: {
+                query: 'node[amenity=drinking_water]({{bbox}});node[man_made=water_tap]({{bbox}});',
+                icon: '🚰',
+                label: 'Water'
+            }
+        };
+
+        // Pre-cache all amenity types for a given bounds (fire-and-forget)
+        async function precacheAmenities(bounds) {
+            const pad = 0.01; // ~1km padding around search area
+            const south = bounds.getSouth() - pad;
+            const west = bounds.getWest() - pad;
+            const north = bounds.getNorth() + pad;
+            const east = bounds.getEast() + pad;
+            const bbox = `${south},${west},${north},${east}`;
+            amenityCacheBounds = L.latLngBounds([south, west], [north, east]);
+
+            const types = Object.keys(amenityConfig);
+            const allQueries = types.map(type => {
+                return amenityConfig[type].query.replace(/\{\{bbox\}\}/g, bbox);
+            }).join('');
+
+            const overpassQuery = `[out:json][timeout:15];(${allQueries});out body;`;
+
+            try {
+                const res = await fetch('https://overpass-api.de/api/interpreter', {
+                    method: 'POST',
+                    body: 'data=' + encodeURIComponent(overpassQuery),
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                });
+                const data = await res.json();
+
+                // Clear cache
+                amenityCache = { toilets: [], supermarkets: [], water: [] };
+
+                // Sort elements into type buckets
+                data.elements.forEach(el => {
+                    if (!el.lat || !el.lon) return;
+                    if (el.tags) {
+                        if (el.tags.amenity === 'toilets') {
+                            amenityCache.toilets.push(el);
+                        } else if (el.tags.amenity === 'drinking_water') {
+                            amenityCache.water.push(el);
+                        } else if (el.tags.man_made === 'water_tap') {
+                            amenityCache.water.push(el);
+                        } else if (el.tags.shop === 'supermarket' || el.tags.shop === 'convenience') {
+                            amenityCache.supermarkets.push(el);
+                        }
+                    }
+                });
+                console.log(`Amenities pre-cached: ${amenityCache.toilets.length} toilets, ${amenityCache.supermarkets.length} shops, ${amenityCache.water.length} water`);
+            } catch (e) {
+                console.warn('Amenity pre-cache failed:', e);
+            }
+        }
+
+        document.querySelectorAll('.amenity-toggle').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const type = btn.dataset.amenity;
+                amenityActive[type] = !amenityActive[type];
+                btn.classList.toggle('active', amenityActive[type]);
+
+                if (amenityActive[type]) {
+                    fetchAmenities(type);
+                } else {
+                    clearAmenities(type);
+                }
+            });
+        });
+
+        function showAmenitiesPanel() {
+            // Amenities panel is always visible now
+        }
+
+        function clearAmenities(type) {
+            amenityLayers[type].forEach(l => map.removeLayer(l));
+            amenityLayers[type] = [];
+        }
+
+        async function fetchAmenities(type) {
+            clearAmenities(type);
+
+            if (selectedRouteIndex === null) return;
+            const route = generatedRoutes[selectedRouteIndex];
+            const routeCoords = route.geometry.coordinates;
+            const bounds = L.geoJSON(route.geometry).getBounds();
+
+            // Use cache if available and route is within cached bounds
+            let elements;
+            if (amenityCacheBounds && amenityCacheBounds.contains(bounds)) {
+                elements = amenityCache[type];
+            } else {
+                // Fallback: fetch from Overpass if cache miss
+                const pad = 0.005;
+                const south = bounds.getSouth() - pad;
+                const west = bounds.getWest() - pad;
+                const north = bounds.getNorth() + pad;
+                const east = bounds.getEast() + pad;
+                const bbox = `${south},${west},${north},${east}`;
+
+                const config = amenityConfig[type];
+                const query = config.query.replace(/\{\{bbox\}\}/g, bbox);
+                const overpassQuery = `[out:json][timeout:10];(${query});out body;`;
+
+                try {
+                    const res = await fetch('https://overpass-api.de/api/interpreter', {
+                        method: 'POST',
+                        body: 'data=' + encodeURIComponent(overpassQuery),
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                    });
+                    const data = await res.json();
+                    elements = data.elements;
+                } catch (e) {
+                    console.warn(`Failed to fetch ${type}:`, e);
+                    return;
+                }
+            }
+
+            const config = amenityConfig[type];
+            elements.forEach(el => {
+                if (el.lat && el.lon) {
+                    // Only show amenities within 200m of the route
+                    if (!isNearRoute(el.lat, el.lon, routeCoords, 200)) return;
+
+                    const icon = L.divIcon({
+                        className: 'amenity-marker',
+                        html: `<div style="
+                            font-size: 18px;
+                            background: white;
+                            border-radius: 50%;
+                            width: 28px;
+                            height: 28px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+                        ">${config.icon}</div>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+                    const name = el.tags.name || config.label;
+                    const m = L.marker([el.lat, el.lon], { icon })
+                        .bindPopup(name)
+                        .addTo(map);
+                    amenityLayers[type].push(m);
+                }
+            });
+        }
+
+        // Check if a point is within maxDist metres of any point on the route
+        function isNearRoute(lat, lon, routeCoords, maxDist) {
+            // Sample every 5th point for performance
+            const step = Math.max(1, Math.floor(routeCoords.length / 100));
+            for (let i = 0; i < routeCoords.length; i += step) {
+                const d = haversineDistance(lat, lon, routeCoords[i][1], routeCoords[i][0]);
+                if (d <= maxDist) return true;
+            }
+            return false;
+        }
+
+        // Re-fetch active amenities when route changes
+        function refreshAmenities() {
+            Object.keys(amenityActive).forEach(type => {
+                if (amenityActive[type]) fetchAmenities(type);
+            });
+        }
+
+        async function fetchElevation(coordinates) {
+            // Sample up to 100 points along the route for the profile
+            const maxPoints = 100;
+            const step = Math.max(1, Math.floor(coordinates.length / maxPoints));
+            const sampled = [];
+            for (let i = 0; i < coordinates.length; i += step) {
+                sampled.push(coordinates[i]);
+            }
+            // Ensure last point is included
+            const last = coordinates[coordinates.length - 1];
+            if (sampled[sampled.length - 1] !== last) sampled.push(last);
+
+            const locations = sampled.map(c => ({ latitude: c[1], longitude: c[0] }));
+
+            const res = await fetch('https://api.open-elevation.com/api/v1/lookup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ locations })
+            });
+            const data = await res.json();
+            return data.results.map(r => r.elevation);
+        }
+
+        function drawElevationChart(elevations) {
+            const panel = document.getElementById('elevation-panel');
+            panel.classList.add('visible');
+            document.documentElement.style.setProperty('--elevation-height', '180px');
+            map.invalidateSize();
+
+            const canvas = document.getElementById('elevation-canvas');
+            const ctx = canvas.getContext('2d');
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = canvas.offsetWidth * dpr;
+            canvas.height = canvas.offsetHeight * dpr;
+            ctx.scale(dpr, dpr);
+
+            const w = canvas.offsetWidth;
+            const h = canvas.offsetHeight;
+            const padding = { top: 30, right: 16, bottom: 24, left: 50 };
+
+            const chartW = w - padding.left - padding.right;
+            const chartH = h - padding.top - padding.bottom;
+
+            const minElev = Math.min(...elevations);
+            const maxElev = Math.max(...elevations);
+            const elevRange = maxElev - minElev || 1;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Draw grid lines
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 0.5;
+            const gridLines = 4;
+            for (let i = 0; i <= gridLines; i++) {
+                const y = padding.top + (chartH / gridLines) * i;
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(padding.left + chartW, y);
+                ctx.stroke();
+
+                // Labels
+                const elev = maxElev - (elevRange / gridLines) * i;
+                ctx.fillStyle = '#6b7280';
+                ctx.font = '10px sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(Math.round(elev) + 'm', padding.left - 6, y + 3);
+            }
+
+            // Draw elevation fill
+            ctx.beginPath();
+            ctx.moveTo(padding.left, padding.top + chartH);
+            for (let i = 0; i < elevations.length; i++) {
+                const x = padding.left + (chartW / (elevations.length - 1)) * i;
+                const y = padding.top + chartH - ((elevations[i] - minElev) / elevRange) * chartH;
+                ctx.lineTo(x, y);
+            }
+            ctx.lineTo(padding.left + chartW, padding.top + chartH);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(124, 58, 237, 0.15)';
+            ctx.fill();
+
+            // Draw elevation line
+            ctx.beginPath();
+            for (let i = 0; i < elevations.length; i++) {
+                const x = padding.left + (chartW / (elevations.length - 1)) * i;
+                const y = padding.top + chartH - ((elevations[i] - minElev) / elevRange) * chartH;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.strokeStyle = '#7c3aed';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Gain/loss summary
+            let gain = 0, loss = 0;
+            for (let i = 1; i < elevations.length; i++) {
+                const diff = elevations[i] - elevations[i - 1];
+                if (diff > 0) gain += diff;
+                else loss += Math.abs(diff);
+            }
+            ctx.fillStyle = '#1f2937';
+            ctx.font = '11px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(`↑ ${Math.round(gain)}m  ↓ ${Math.round(loss)}m`, w - padding.right, 16);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/app:/app/app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      - ENVIRONMENT=development
+
+  tests:
+    build:
+      context: ./tests
+    depends_on:
+      - backend
+    environment:
+      - BASE_URL=http://backend:8000
+    volumes:
+      - ./tests/e2e:/tests/e2e
+      - ./tests/playwright.config.ts:/tests/playwright.config.ts
+      - ./test-results:/tests/test-results
