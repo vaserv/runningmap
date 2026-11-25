@@ -1,0 +1,46 @@
+name: runningmap
+
+services:
+  runningmap:
+    image: ${RUNNINGMAP_IMAGE:?Set RUNNINGMAP_IMAGE to the release image tag}
+    build:
+      context: ./backend
+    environment:
+      GEOCODING_BASE_URL: ${GEOCODING_BASE_URL:-/providers/geocoding}
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-/providers/route}
+    restart: unless-stopped
+    logging:
+      driver: local
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=2).close()"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - ingress
+
+  runningmap-providers:
+    image: nginx:1.30.8-alpine
+    restart: unless-stopped
+    logging:
+      driver: local
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    volumes:
+      - ./deploy/providers/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - geocoding_cache:/var/cache/nginx
+    networks:
+      - ingress
+
+networks:
+  ingress:
+    external: true
+    name: ${INGRESS_NETWORK:-app-ingress}
+
+volumes:
+  geocoding_cache:

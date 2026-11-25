@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Route Planner - Regression', () => {
   test('should have distance input defaulting to 5', async ({ page }) => {
@@ -33,10 +33,10 @@ test.describe('Route Planner - Regression', () => {
     await expect(options.nth(1)).toHaveText('Loop');
   });
 
-  test('should default to out-and-back', async ({ page }) => {
+  test('should default to loop', async ({ page }) => {
     await page.goto('/');
     const typeSelect = page.locator('#route-type');
-    await expect(typeSelect).toHaveValue('out-and-back');
+    await expect(typeSelect).toHaveValue('loop');
   });
 
   test('should have a generate route button', async ({ page }) => {
@@ -61,10 +61,10 @@ test.describe('Route Planner - Regression', () => {
     await expect(unitSelect).toHaveValue('miles');
   });
 
-  test('should allow switching to loop', async ({ page }) => {
+  test('should allow switching to out-and-back', async ({ page }) => {
     await page.goto('/');
     const typeSelect = page.locator('#route-type');
-    await typeSelect.selectOption('loop');
-    await expect(typeSelect).toHaveValue('loop');
+    await typeSelect.selectOption('out-and-back');
+    await expect(typeSelect).toHaveValue('out-and-back');
   });
 });

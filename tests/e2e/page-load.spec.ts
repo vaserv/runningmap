@@ -1,6 +1,12 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Page Load - Regression', () => {
+  test('should serve the health endpoint alongside the static homepage', async ({ request }) => {
+    const response = await request.get('/api/health');
+    expect(response.ok()).toBe(true);
+    expect(await response.json()).toEqual({ status: 'healthy' });
+  });
+
   test('should load the homepage with correct title', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('Running Planner');

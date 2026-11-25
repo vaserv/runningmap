@@ -1,5 +1,7 @@
 # AI-Assisted Development Setup
 
+To run Running Map on the shared container host, see the [deployment guide](docs/deployment.md).
+
 This repository uses a two-layer approach to AI-assisted development:
 
 - **Generic layer** — reusable agents, skills, and standards that apply to any project

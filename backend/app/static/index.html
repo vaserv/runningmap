@@ -246,8 +246,8 @@
         <div class="field-group">
             <label for="route-type">Route Type</label>
             <select id="route-type">
-                <option value="out-and-back" selected>Out &amp; Back</option>
-                <option value="loop">Loop</option>
+                <option value="out-and-back">Out &amp; Back</option>
+                <option value="loop" selected>Loop</option>
             </select>
         </div>
         <div class="field-group">
@@ -276,21 +276,53 @@
     <script>
         const map = L.map('map').setView([51.505, -0.09], 13);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · <a href="https://www.openstreetmap.org/fixthemap">Report a map issue</a>'
         }).addTo(map);
 
         let marker = null;
+        let providerConfig;
+
+        function getProviderConfig() {
+            providerConfig ??= fetch('/api/providers').then(response => {
+                if (!response.ok) throw new Error('Provider configuration unavailable');
+                return response.json();
+            }).catch(error => {
+                providerConfig = undefined;
+                throw error;
+            });
+            return providerConfig;
+        }
+
+        async function fetchPedestrianRoute(waypoints) {
+            const { routing_base_url } = await getProviderConfig();
+            const coords = waypoints.map(([lng, lat]) => `${lng.toFixed(6)},${lat.toFixed(6)}`).join(';');
+            const response = await fetch(`${routing_base_url}/${coords}?overview=full&geometries=geojson`);
+            if (!response.ok) throw new Error('Routing service unavailable');
+
+            const { code, routes } = await response.json();
+            const route = routes?.[0];
+            if (code !== 'Ok' || !Number.isFinite(route?.distance) || route.distance < 0) {
+                throw new Error('No route found');
+            }
+            return route;
+        }
 
         async function searchLocation() {
             const query = document.getElementById('search-input').value.trim();
             if (!query) return;
 
-            const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
-            const res = await fetch(url, {
-                headers: { 'User-Agent': 'SportsIntelPlatform/1.0' }
-            });
-            const results = await res.json();
+            let results;
+            try {
+                const { geocoding_base_url } = await getProviderConfig();
+                const url = `${geocoding_base_url}/search?format=json&q=${encodeURIComponent(query)}&limit=1`;
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('Geocoding request failed');
+                results = await res.json();
+            } catch {
+                alert('Location search is currently unavailable');
+                return;
+            }
 
             if (results.length > 0) {
                 const { lat, lon, display_name } = results[0];
@@ -298,9 +330,11 @@
 
                 map.setView(latLng, 14);
 
+                const popup = document.createElement('span');
+                popup.textContent = display_name;
                 if (marker) map.removeLayer(marker);
                 marker = L.marker(latLng).addTo(map)
-                    .bindPopup(display_name)
+                    .bindPopup(popup)
                     .openPopup();
 
                 // Pre-cache amenities for the search area
@@ -420,19 +454,21 @@
         let generatedRoutes = [];
         let selectedRouteIndex = null;
         let activeRouteCoords = null;
+        const maxRouteAttempts = 3;
+        const loopSideCount = 10;
 
         async function generateRoute() {
             const distance = parseFloat(document.getElementById('route-distance').value);
             const unit = document.getElementById('route-unit').value;
             const routeType = document.getElementById('route-type').value;
 
-            if (!distance || distance <= 0) {
+            if (!Number.isFinite(distance) || distance <= 0) {
                 alert('Please enter a valid distance');
                 return;
             }
 
             const center = map.getCenter();
-            const distanceKm = unit === 'miles' ? distance * 1.60934 : distance;
+            const targetMetres = distance * (unit === 'miles' ? 1609.34 : 1000);
 
             const btn = document.getElementById('generate-route-btn');
             btn.disabled = true;
@@ -448,6 +484,9 @@
             generatedRoutes = [];
             selectedRouteIndex = null;
             activeRouteCoords = null;
+            const routeChoices = document.getElementById('route-choices');
+            routeChoices.replaceChildren();
+            routeChoices.classList.remove('visible');
             document.getElementById('show-elevation-btn').style.display = 'none';
             hideElevation();
 
@@ -455,13 +494,15 @@
                 // Generate 3 route options with different bearings
                 const bearings = generateBearings(3);
                 const routePromises = bearings.map(bearing =>
-                    fetchRouteForBearing(center, distanceKm, routeType, bearing)
+                    fetchRouteForBearing(center, targetMetres, routeType, bearing)
                 );
 
                 const results = await Promise.allSettled(routePromises);
                 const routes = results
                     .filter(r => r.status === 'fulfilled')
-                    .map(r => r.value);
+                    .map(r => r.value)
+                    .sort((a, b) => a.score - b.score)
+                    .map(candidate => candidate.route);
 
                 if (routes.length === 0) {
                     throw new Error('Could not generate any routes for this area');
@@ -487,55 +528,93 @@
             return bearings;
         }
 
-        async function fetchRouteForBearing(center, distanceKm, routeType, bearing) {
-            const points = generateRoutePoints(center, distanceKm, routeType, bearing);
-            const coords = points.map(p => p[0] + ',' + p[1]).join(';');
-            const url = `https://router.project-osrm.org/route/v1/foot/${coords}?overview=full&geometries=geojson`;
+        async function fetchRouteForBearing(center, targetMetres, routeType, bearing) {
+            const isLoop = routeType === 'loop';
+            const tolerance = Math.max(50, targetMetres * 0.05);
+            const loopLengthPerRadius = 2 * loopSideCount * Math.sin(Math.PI / loopSideCount);
+            const lengthPerRadius = isLoop ? loopLengthPerRadius : 2;
+            let radiusKm = targetMetres / (1000 * lengthPerRadius);
+            let best;
+            let previous;
 
-            const res = await fetch(url);
-            const data = await res.json();
+            for (let attempt = 0; attempt < maxRouteAttempts; attempt++) {
+                const points = generateRoutePoints(center, radiusKm, routeType, bearing);
+                let route;
+                try {
+                    route = await fetchPedestrianRoute(points);
+                } catch (error) {
+                    if (!best) throw error;
+                    break;
+                }
 
-            if (data.code !== 'Ok' || !data.routes.length) {
-                throw new Error('No route found');
+                const error = Math.abs(route.distance - targetMetres);
+                const retraced = isLoop ? retracedDistance(route.geometry.coordinates) : 0;
+                // Prefer a small distance error over following the same path twice.
+                const score = error + 2 * retraced;
+                if (route.distance > 0 && (!best || score < best.score)) {
+                    best = { route, score };
+                }
+                if (route.distance > 0 && error <= tolerance) {
+                    if (retraced <= tolerance) break;
+                    // Try a nearby ring when distance is right but the paths fold back.
+                    bearing += 15;
+                    previous = undefined;
+                    continue;
+                }
+
+                const nextRadius = refineRadius(radiusKm, route.distance, targetMetres, previous);
+                previous = { radiusKm, distance: route.distance };
+                radiusKm = nextRadius;
             }
 
-            return data.routes[0];
+            if (!best) throw new Error('No route found');
+            return best;
         }
 
-        function generateRoutePoints(center, distanceKm, routeType, bearing) {
-            const points = [];
-            const lat = center.lat;
-            const lng = center.lng;
-
-            if (routeType === 'out-and-back') {
-                // Place multiple waypoints along the outbound leg
-                // Use ~28% of half-distance as crow-flies to account for road winding
-                const targetOutDist = (distanceKm / 2) * 0.28;
-                const numWaypoints = 4;
-                points.push([lng, lat]);
-                for (let i = 1; i <= numWaypoints; i++) {
-                    const dist = (targetOutDist / numWaypoints) * i;
-                    // Add slight lateral offset to middle waypoints for variety
-                    const lateralOffset = (i > 0 && i < numWaypoints)
-                        ? (Math.random() - 0.5) * 15
-                        : 0;
-                    const pt = destinationPoint(lat, lng, dist, bearing + lateralOffset);
-                    points.push([pt.lng, pt.lat]);
+        function retracedDistance(coordinates) {
+            const edges = new Set();
+            let repeatedMetres = 0;
+            for (let i = 1; i < coordinates.length; i++) {
+                const from = coordinates[i - 1].join(',');
+                const to = coordinates[i].join(',');
+                const edge = from < to ? `${from};${to}` : `${to};${from}`;
+                if (edges.has(edge)) {
+                    const [lng1, lat1] = coordinates[i - 1];
+                    const [lng2, lat2] = coordinates[i];
+                    repeatedMetres += map.distance([lat1, lng1], [lat2, lng2]);
                 }
-            } else {
-                // Loop: place waypoints evenly around a circle
-                // Use ~28% of radius to account for road winding adding distance
-                const radius = (distanceKm / (2 * Math.PI)) * 0.28;
-                const numPoints = 12;
-                points.push([lng, lat]);
-                for (let i = 1; i <= numPoints; i++) {
-                    const angle = bearing + (360 / numPoints) * i;
-                    const pt = destinationPoint(lat, lng, radius, angle);
-                    points.push([pt.lng, pt.lat]);
-                }
-                points.push([lng, lat]);
+                edges.add(edge);
             }
-            return points;
+            return repeatedMetres;
+        }
+
+        function refineRadius(radiusKm, measuredMetres, targetMetres, previous) {
+            // Interpolate when the last two walking distances straddle the target.
+            if (previous && (previous.distance - targetMetres) * (measuredMetres - targetMetres) < 0) {
+                const fraction = (targetMetres - measuredMetres) / (previous.distance - measuredMetres);
+                return radiusKm + fraction * (previous.radiusKm - radiusKm);
+            }
+
+            const scale = Math.min(2, Math.max(0.5, targetMetres / measuredMetres));
+            return radiusKm * scale;
+        }
+
+        function generateRoutePoints({ lat, lng }, radiusKm, routeType, bearing) {
+            const start = [lng, lat];
+            if (routeType === 'out-and-back') {
+                const turnaround = destinationPoint(lat, lng, radiusKm, bearing);
+                return [start, [turnaround.lng, turnaround.lat], start];
+            }
+
+            const points = [start];
+            // The start is a vertex. Project each other vertex along its chord from the start.
+            for (let i = 1; i < loopSideCount; i++) {
+                const halfAngle = i * Math.PI / loopSideCount;
+                const chordKm = 2 * radiusKm * Math.sin(halfAngle);
+                const point = destinationPoint(lat, lng, chordKm, bearing + 90 - i * 180 / loopSideCount);
+                points.push([point.lng, point.lat]);
+            }
+            return [...points, start];
         }
 
         function destinationPoint(lat, lng, distKm, bearing) {
@@ -554,22 +633,6 @@
                 Math.cos(d) - Math.sin(lat1) * Math.sin(lat2)
             );
             return { lat: (lat2 * 180) / Math.PI, lng: (lng2 * 180) / Math.PI };
-        }
-
-        async function drawRoute(waypoints) {
-            // Use OSRM for route snapping to roads/paths
-            const coords = waypoints.map(p => p[0] + ',' + p[1]).join(';');
-            const profile = 'foot';
-            const url = `https://router.project-osrm.org/route/v1/${profile}/${coords}?overview=full&geometries=geojson`;
-
-            const res = await fetch(url);
-            const data = await res.json();
-
-            if (data.code !== 'Ok' || !data.routes.length) {
-                throw new Error('Could not find a route for this area');
-            }
-
-            return data.routes[0];
         }
 
         function showRouteChoices(routes, unit) {
@@ -745,15 +808,8 @@
             waypoints.push([endCoord[0], endCoord[1]]);
 
             // Re-route through OSRM
-            const coordStr = waypoints.map(p => p[0] + ',' + p[1]).join(';');
-            const url = `https://router.project-osrm.org/route/v1/foot/${coordStr}?overview=full&geometries=geojson`;
-
             try {
-                const res = await fetch(url);
-                const data = await res.json();
-                if (data.code !== 'Ok' || !data.routes.length) return;
-
-                const newRoute = data.routes[0];
+                const newRoute = await fetchPedestrianRoute(waypoints);
                 generatedRoutes[selectedRouteIndex] = newRoute;
 
                 // Update the displayed route layer
