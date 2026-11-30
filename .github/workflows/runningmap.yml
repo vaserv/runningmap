@@ -110,7 +110,7 @@ jobs:
       packages: read
     environment:
       name: production
-      url: https://runningmap.athlete.rghf.nl
+      url: https://map.rghf.nl
     concurrency:
       group: runningmap-production
       cancel-in-progress: false

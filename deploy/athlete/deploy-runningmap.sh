@@ -45,7 +45,7 @@ start_app() {
 
 check_public_health() {
     curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 5 \
-        https://runningmap.athlete.rghf.nl/api/health >/dev/null
+        https://map.rghf.nl/api/health >/dev/null
 }
 
 if start_app "$release" && check_public_health; then

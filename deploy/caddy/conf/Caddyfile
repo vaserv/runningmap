@@ -1,4 +1,4 @@
-runningmap.athlete.rghf.nl {
+map.rghf.nl {
 	encode zstd gzip
 	handle /providers/* {
 		reverse_proxy runningmap-providers:8080

@@ -5,7 +5,7 @@ Run each app as its own Compose project. The proxy is the only service publishin
 ## Host setup
 
 1. Use an SSH account with Docker access on the host. Check the installed Compose version and existing proxy before changing ports 80 and 443.
-2. Point `runningmap.athlete.rghf.nl` at the public ingress and allow inbound TCP 80 and 443 for Caddy. Publish an IPv6 record only if the host can serve traffic over IPv6.
+2. Point `map.rghf.nl` at the public ingress and allow inbound TCP 80 and 443 for Caddy. Publish an IPv6 record only if the host can serve traffic over IPv6.
 3. Run `docker network create app-ingress` once if that network does not exist. Set `INGRESS_NETWORK` for both projects if reusing a different network.
 
 ## Release Running Map
@@ -56,8 +56,8 @@ Add future apps by giving each project a unique service name on the ingress netw
 ## Verify and roll back
 
 ```sh
-curl -fsS https://runningmap.athlete.rghf.nl/api/health
-curl -fsS https://runningmap.athlete.rghf.nl/api/providers
+curl -fsS https://map.rghf.nl/api/health
+curl -fsS https://map.rghf.nl/api/providers
 ```
 
 Check that HTTP redirects to HTTPS and test the map, search, browser location, out-and-back routes, and loop routes from a browser. The health check covers the app process. The browser checks cover the external providers.
@@ -72,7 +72,7 @@ After a CI deployment, `/srv/runningmap/previous` points to the preceding releas
   flock -w 120 9
   cd "$(readlink -f /srv/runningmap/previous)"
   docker compose -f compose.production.yml up -d --no-deps --no-build --pull never --wait runningmap
-  curl -fsS https://runningmap.athlete.rghf.nl/api/health
+  curl -fsS https://map.rghf.nl/api/health
   ln -sfn "$PWD" /srv/runningmap/current
 ) 9>/srv/runningmap/.deploy.lock
 ```
